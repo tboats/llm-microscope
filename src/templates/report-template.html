@@ -1,0 +1,983 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LLM Microscope: {{EXP_TITLE}}</title>
+    <!-- Favicon -->
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🔬</text></svg>">
+    
+    <!-- Google Fonts: Outfit (headings) and Inter (body) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+    
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <style>
+        :root {
+            /* Light Theme Palette (Notion & Modern Slate hybrid) */
+            --bg-primary: #f8fafc;
+            --bg-card: #ffffff;
+            --bg-sidebar: #f1f5f9;
+            --text-primary: #0f172a;
+            --text-secondary: #475569;
+            --text-muted: #64748b;
+            --border-color: #e2e8f0;
+            --accent-primary: #4f46e5; /* Indigo */
+            --accent-secondary: #06b6d4; /* Cyan */
+            --accent-gradient: linear-gradient(135deg, #4f46e5, #06b6d4);
+            --code-bg: #f1f5f9;
+            --hover-bg: rgba(79, 70, 229, 0.08);
+            --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+            --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
+            --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.1);
+            
+            /* Fonts */
+            --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+            --font-display: 'Outfit', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            --font-mono: 'Fira Code', SFMono-Regular, Consolas, monospace;
+        }
+
+        [data-theme="dark"] {
+            /* Dark Theme Palette (Sleek Slate Dark) */
+            --bg-primary: #0f172a;
+            --bg-card: #1e293b;
+            --bg-sidebar: #0b0f19;
+            --text-primary: #f8fafc;
+            --text-secondary: #cbd5e1;
+            --text-muted: #94a3b8;
+            --border-color: #334155;
+            --accent-primary: #6366f1;
+            --accent-secondary: #22d3ee;
+            --accent-gradient: linear-gradient(135deg, #6366f1, #22d3ee);
+            --code-bg: #0f172a;
+            --hover-bg: rgba(99, 102, 241, 0.15);
+            --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.5);
+            --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.3), 0 2px 4px -2px rgba(0, 0, 0, 0.3);
+            --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.4), 0 4px 6px -4px rgba(0, 0, 0, 0.4);
+            color-scheme: dark;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            transition: background-color 0.2s, border-color 0.2s, color 0.2s, transform 0.2s;
+        }
+
+        body {
+            font-family: var(--font-sans);
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            line-height: 1.6;
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* Sidebar Navigation */
+        aside.sidebar {
+            width: 280px;
+            background-color: var(--bg-sidebar);
+            border-right: 1px solid var(--border-color);
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            position: fixed;
+            top: 0;
+            bottom: 0;
+            left: 0;
+            z-index: 10;
+        }
+
+        .sidebar-logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-family: var(--font-display);
+            font-size: 20px;
+            font-weight: 700;
+            margin-bottom: 32px;
+            color: var(--text-primary);
+        }
+
+        .sidebar-logo i {
+            color: var(--accent-primary);
+        }
+
+        .sidebar-nav {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            flex-grow: 1;
+        }
+
+        .nav-heading {
+            font-family: var(--font-display);
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--text-muted);
+            margin-top: 16px;
+            margin-bottom: 8px;
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 14px;
+            border-radius: 8px;
+            color: var(--text-secondary);
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+        }
+
+        .nav-item:hover {
+            background-color: var(--hover-bg);
+            color: var(--text-primary);
+        }
+
+        .nav-item.active {
+            background-color: var(--accent-primary);
+            color: #ffffff;
+        }
+
+        .sidebar-footer {
+            margin-top: auto;
+            padding-top: 20px;
+            border-top: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        /* Dark Mode Switcher */
+        .theme-toggle {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            padding: 8px 12px;
+            border-radius: 8px;
+            font-size: 13px;
+            cursor: pointer;
+            color: var(--text-secondary);
+        }
+
+        .theme-toggle:hover {
+            border-color: var(--accent-primary);
+            color: var(--text-primary);
+        }
+
+        /* Main Workspace Content */
+        main.content {
+            margin-left: 280px;
+            flex-grow: 1;
+            padding: 40px 48px;
+            max-width: 1200px;
+            width: calc(100% - 280px);
+        }
+
+        header.report-header {
+            margin-bottom: 40px;
+            padding-bottom: 24px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .meta-badges {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-bottom: 16px;
+        }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 10px;
+            border-radius: 9999px;
+            font-size: 12px;
+            font-weight: 600;
+            background-color: var(--bg-sidebar);
+            color: var(--text-secondary);
+            border: 1px solid var(--border-color);
+        }
+
+        .badge-accent {
+            background: rgba(79, 70, 229, 0.1);
+            color: var(--accent-primary);
+            border-color: rgba(79, 70, 229, 0.2);
+        }
+
+        h1 {
+            font-family: var(--font-display);
+            font-size: 36px;
+            font-weight: 800;
+            color: var(--text-primary);
+            line-height: 1.25;
+            margin-bottom: 12px;
+        }
+
+        p.subtitle {
+            font-size: 18px;
+            color: var(--text-secondary);
+            font-weight: 400;
+        }
+
+        /* Dashboard Overview Cards */
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 20px;
+            margin-bottom: 40px;
+        }
+
+        .stat-card {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: var(--shadow-sm);
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-md);
+        }
+
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 4px;
+            height: 100%;
+            background-color: var(--accent-primary);
+        }
+
+        .stat-card.cyan::before {
+            background-color: var(--accent-secondary);
+        }
+
+        .stat-title {
+            font-size: 12px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--text-muted);
+        }
+
+        .stat-value {
+            font-family: var(--font-display);
+            font-size: 28px;
+            font-weight: 800;
+            color: var(--text-primary);
+        }
+
+        .stat-desc {
+            font-size: 12.5px;
+            color: var(--text-secondary);
+        }
+
+        /* Report Sections */
+        .section-card {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 32px;
+            box-shadow: var(--shadow-sm);
+            margin-bottom: 40px;
+        }
+
+        h2.section-title {
+            font-family: var(--font-display);
+            font-size: 24px;
+            font-weight: 700;
+            margin-bottom: 24px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            color: var(--text-primary);
+        }
+
+        h2.section-title i {
+            color: var(--accent-primary);
+        }
+
+        h3 {
+            font-family: var(--font-display);
+            font-size: 18px;
+            font-weight: 600;
+            margin-top: 24px;
+            margin-bottom: 12px;
+            color: var(--text-primary);
+        }
+
+        p {
+            font-size: 15.5px;
+            color: var(--text-secondary);
+            margin-bottom: 16px;
+            text-align: justify;
+        }
+
+        /* Tabs System */
+        .tabs-header {
+            display: flex;
+            gap: 8px;
+            border-bottom: 1px solid var(--border-color);
+            margin-bottom: 24px;
+        }
+
+        .tab-btn {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            padding: 10px 16px;
+            font-family: var(--font-display);
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            position: relative;
+            outline: none;
+        }
+
+        .tab-btn:hover {
+            color: var(--text-primary);
+        }
+
+        .tab-btn.active {
+            color: var(--accent-primary);
+        }
+
+        .tab-btn.active::after {
+            content: '';
+            position: absolute;
+            bottom: -1px;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background-color: var(--accent-primary);
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Image Display Grid */
+        .image-container {
+            border: 1px solid var(--border-color);
+            background-color: var(--bg-primary);
+            border-radius: 12px;
+            padding: 16px;
+            margin: 20px 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .image-container img {
+            max-width: 100%;
+            height: auto;
+            border-radius: 8px;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .image-caption {
+            font-size: 12.5px;
+            color: var(--text-muted);
+            margin-top: 12px;
+            text-align: center;
+            font-style: italic;
+        }
+
+        /* Tables formatting */
+        .table-responsive {
+            overflow-x: auto;
+            margin: 24px 0;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            box-shadow: var(--shadow-sm);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 14px;
+            text-align: left;
+            background-color: var(--bg-card);
+        }
+
+        th {
+            background-color: var(--bg-sidebar);
+            font-weight: 600;
+            color: var(--text-primary);
+            padding: 12px 16px;
+            border-bottom: 2px solid var(--border-color);
+        }
+
+        td {
+            padding: 10px 16px;
+            border-bottom: 1px solid var(--border-color);
+            color: var(--text-secondary);
+        }
+
+        tr:last-child td {
+            border-bottom: none;
+        }
+
+        tr:hover {
+            background-color: rgba(79, 70, 229, 0.02);
+        }
+
+        .highlight-cell {
+            font-weight: 600;
+            color: var(--text-primary);
+            background-color: rgba(79, 70, 229, 0.05);
+        }
+
+        /* Callout blocks */
+        .callout {
+            display: flex;
+            gap: 16px;
+            padding: 20px;
+            border-radius: 12px;
+            border-left: 4px solid var(--accent-primary);
+            background-color: rgba(79, 70, 229, 0.03);
+            margin: 24px 0;
+            font-size: 14.5px;
+        }
+
+        .callout-icon {
+            font-size: 20px;
+            color: var(--accent-primary);
+            display: flex;
+            align-items: center;
+        }
+
+        .callout-body {
+            color: var(--text-secondary);
+        }
+
+        .callout-body strong {
+            color: var(--text-primary);
+        }
+
+        /* Code Block formatting */
+        pre {
+            background-color: var(--code-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 16px;
+            overflow-x: auto;
+            margin: 16px 0;
+            font-family: var(--font-mono);
+            font-size: 13.5px;
+            color: var(--text-primary);
+        }
+
+        code {
+            font-family: var(--font-mono);
+            font-size: 85%;
+            background-color: var(--code-bg);
+            padding: 2px 6px;
+            border-radius: 4px;
+            color: var(--accent-primary);
+        }
+
+        pre code {
+            padding: 0;
+            background-color: transparent;
+            color: inherit;
+        }
+
+        /* Generation comparison layout */
+        .gen-comparison {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin: 24px 0;
+        }
+
+        .gen-panel {
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 20px;
+            background-color: var(--bg-card);
+            box-shadow: var(--shadow-sm);
+        }
+
+        .gen-panel-title {
+            font-family: var(--font-display);
+            font-size: 14px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .gen-panel-title.a { color: var(--accent-primary); }
+        .gen-panel-title.b { color: var(--accent-secondary); }
+
+        .gen-text-block {
+            font-size: 14px;
+            padding: 12px;
+            border-radius: 8px;
+            background-color: var(--bg-primary);
+            border: 1px solid var(--border-color);
+            line-height: 1.5;
+        }
+
+        .gen-text-block .prompt-part {
+            color: var(--text-muted);
+        }
+
+        .gen-text-block .gen-part {
+            font-weight: 600;
+            color: var(--text-primary);
+            background-color: rgba(6, 182, 212, 0.08);
+            padding: 2px 4px;
+            border-radius: 4px;
+        }
+
+        /* Responsive Breakpoints */
+        @media (max-width: 1024px) {
+            aside.sidebar {
+                display: none;
+            }
+            main.content {
+                margin-left: 0;
+                width: 100%;
+                padding: 30px 24px;
+            }
+            .gen-comparison {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar">
+        <div class="sidebar-logo">
+            <i data-lucide="microscope"></i>
+            <span>LLM Microscope</span>
+        </div>
+        
+        <nav class="sidebar-nav">
+            <span class="nav-heading">Report Sections</span>
+            <a href="#summary" class="nav-item active" onclick="scrollToSection('summary', this)">
+                <i data-lucide="info"></i> Executive Summary
+            </a>
+            <a href="#setup" class="nav-item" onclick="scrollToSection('setup', this)">
+                <i data-lucide="settings"></i> Experiment Setup
+            </a>
+            <a href="#phases-section" class="nav-item" onclick="showPhaseTab('tab-phase1', this)">
+                <i data-lucide="activity"></i> Phase 1: Static Similarity
+            </a>
+            <a href="#phases-section" class="nav-item" onclick="showPhaseTab('tab-phase2', this)">
+                <i data-lucide="git-commit"></i> Phase 2: Autoregressive
+            </a>
+            <a href="#phases-section" class="nav-item" onclick="showPhaseTab('tab-phase3', this)">
+                <i data-lucide="trending-up"></i> Phase 3: Step-by-Step
+            </a>
+            <a href="#phases-section" class="nav-item" onclick="showPhaseTab('tab-phase4', this)">
+                <i data-lucide="cpu"></i> Phase 4: Element Divergence
+            </a>
+            <a href="#insights" class="nav-item" onclick="scrollToSection('insights', this)">
+                <i data-lucide="brain"></i> Mechanistic Insights
+            </a>
+        </nav>
+
+        <div class="sidebar-footer">
+            <div class="theme-toggle" onclick="toggleTheme()">
+                <span>Theme: <strong id="theme-label">Light</strong></span>
+                <i id="theme-icon" data-lucide="sun"></i>
+            </div>
+            <div style="font-size: 11px; color: var(--text-muted); text-align: center;">
+                PARA Workspace Kernel v1.8.4
+            </div>
+        </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="content">
+        <header class="report-header">
+            <div class="meta-badges">
+                <span class="badge badge-accent"><i data-lucide="cpu"></i> PyTorch {{DEVICE}} Accelerated</span>
+                <span class="badge"><i data-lucide="calendar"></i> {{DATE}}</span>
+                <span class="badge"><i data-lucide="tag"></i> {{MODEL_NAME}}</span>
+                <span class="badge"><i data-lucide="lock"></i> {{PRECISION}}</span>
+            </div>
+            <h1>{{EXP_TITLE}}</h1>
+            <p class="subtitle">{{EXP_DESC}}</p>
+        </header>
+
+        <!-- Summary Metrics Dashboard -->
+        <section class="dashboard-grid">
+            <div class="stat-card">
+                <span class="stat-title">Embed Similarity</span>
+                <span class="stat-value">{{EMBED_SIM}}</span>
+                <span class="stat-desc">For perturbed token prefix</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-title">Output Similarity</span>
+                <span class="stat-value">{{L15_SIM}}</span>
+                <span class="stat-desc">Stabilization at final layer</span>
+            </div>
+            <div class="stat-card cyan">
+                <span class="stat-title">Drift Initialization</span>
+                <span class="stat-value">{{DRIFT_STEP}}</span>
+                <span class="stat-desc">First step where token drift occurs</span>
+            </div>
+            <div class="stat-card cyan">
+                <span class="stat-title">Pooled Sim (Gen)</span>
+                <span class="stat-value">{{POOLED_SIM_L15}}</span>
+                <span class="stat-desc">Similarity of averaged generated suffix</span>
+            </div>
+        </section>
+
+        <!-- Executive Summary -->
+        <section id="summary" class="section-card">
+            <h2 class="section-title"><i data-lucide="info"></i> Executive Summary</h2>
+            <p>
+                This report traces how token representation vectors align and diverge inside the residual stream of <strong>{{MODEL_NAME}}</strong> under the following prompt perturbations:
+            </p>
+            <div style="margin-left: 20px; border-left: 3px solid var(--accent-primary); padding-left: 15px; margin-bottom: 20px;">
+                <p style="margin-bottom: 6px; font-style: italic;"><strong>Prompt A:</strong> "{{PROMPT_A}}"</p>
+                <p style="margin-bottom: 0; font-style: italic;"><strong>Prompt B:</strong> "{{PROMPT_B}}"</p>
+            </div>
+            <p>
+                By comparing internal activations layer-by-layer, we track both static prompt structural alignment and dynamic downstream autoregressive generation drift.
+            </p>
+        </section>
+
+        <!-- Setup -->
+        <section id="setup" class="section-card">
+            <h2 class="section-title"><i data-lucide="settings"></i> Experiment Setup</h2>
+            <p>
+                The model weights were loaded into a <code>HookedTransformer</code> configured in <strong>{{PRECISION}}</strong>. Calculations were run using the <strong>{{DEVICE}}</strong> acceleration backend. 
+            </p>
+            <pre><code># Loader Configuration
+from transformer_lens import HookedTransformer
+import torch
+
+model = HookedTransformer.from_pretrained(
+    "{{MODEL_NAME}}",
+    device="{{DEVICE}}",
+    torch_dtype=torch.float16 if "{{PRECISION}}" == "Float16" else torch.float32
+)</code></pre>
+            <p>
+                VRAM cache flushing was executed after calculations to prevent performance degradation.
+            </p>
+        </section>
+
+        <!-- Phase Tabs Container -->
+        <section id="phases-section" class="section-card">
+            <h2 class="section-title"><i data-lucide="activity"></i> Divergence Analysis Phases</h2>
+            
+            <div class="tabs-header">
+                <button class="tab-btn active" onclick="switchTab(event, 'tab-phase1')">Phase 1: Static Prompt</button>
+                <button class="tab-btn" onclick="switchTab(event, 'tab-phase2')">Phase 2: Sequence Pooling</button>
+                <button class="tab-btn" onclick="switchTab(event, 'tab-phase3')">Phase 3: Step-by-Step</button>
+                <button class="tab-btn" onclick="switchTab(event, 'tab-phase4')">Phase 4: Element Divergence</button>
+            </div>
+
+            <!-- Tab 1: Phase 1 -->
+            <div id="tab-phase1" class="tab-content active">
+                <h3>Static Prompt Activation Divergence</h3>
+                <p>
+                    Phase 1 measures layer-by-layer cosine similarity for all tokens in the prompts. Identical prefix tokens show near-perfect alignment (approx. 1.000) due to causal masking.
+                </p>
+
+                <div class="image-container">
+                    <img src="images/static-heatmap.png" alt="2D Cosine Similarity Heatmap">
+                    <div class="image-caption">Figure 1: 2D Cosine Similarity Heatmap across all prompt tokens and layers.</div>
+                </div>
+
+                <div class="image-container">
+                    <img src="images/layer-curves.png" alt="Layer-by-Layer Line Charts">
+                    <div class="image-caption">Figure 2: Cosine Similarity curves across layers for perturbed tokens and context.</div>
+                </div>
+
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Layer</th>
+                                <th>Perturbed Token Index</th>
+                                <th>Similarity Score</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {{SIMILARITY_TABLE_ROWS}}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Tab 2: Phase 2 -->
+            <div id="tab-phase2" class="tab-content">
+                <h3>Phase 2: Autoregressive Divergence & Sequence-Pooled Similarity</h3>
+                <p>
+                    During free text generation, sequences drift and can differ in length. In Phase 2, we generated tokens freely for both prompts. To evaluate alignment, we average-pooled activations across the generated sequence length at each layer.
+                </p>
+
+                <div class="gen-comparison">
+                    <div class="gen-panel">
+                        <div class="gen-panel-title a">
+                            <i data-lucide="file-text"></i> Prompt A Generation
+                        </div>
+                        <div class="gen-text-block">
+                            <span class="prompt-part">{{PROMPT_A}}</span>
+                            <span class="gen-part">{{GEN_A}}</span>
+                        </div>
+                    </div>
+                    <div class="gen-panel">
+                        <div class="gen-panel-title b">
+                            <i data-lucide="file-text"></i> Prompt B Generation
+                        </div>
+                        <div class="gen-text-block">
+                            <span class="prompt-part">{{PROMPT_B}}</span>
+                            <span class="gen-part">{{GEN_B}}</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="image-container">
+                    <img src="images/pooled-curves.png" alt="Sequence-Pooled Similarity Curve">
+                    <div class="image-caption">Figure 3: Layer-by-layer Cosine Similarity of sequence-pooled generated tokens.</div>
+                </div>
+
+                <p>
+                    {{POOLED_SIM_DESC}}
+                </p>
+            </div>
+
+            <!-- Tab 3: Phase 3 -->
+            <div id="tab-phase3" class="tab-content">
+                <h3>Phase 3: Step-by-Step Generation Similarity</h3>
+                <p>
+                    We compute the cosine similarity at each layer for each individual generated token step $k$ (greedy step 1, step 2, etc.) yielding a 2D matrix representing layers vs. generated steps.
+                </p>
+
+                <div class="image-container">
+                    <img src="images/step-heatmap.png" alt="Step-by-Step Similarity Heatmap">
+                    <div class="image-caption">Figure 4: 2D Heatmap showing cosine similarity across layers and individual generated token steps.</div>
+                </div>
+
+                <div class="image-container">
+                    <img src="images/step-curves.png" alt="Layer curves for specific generation steps">
+                    <div class="image-caption">Figure 5: Cosine Similarity curves across layers for specific steps in the generation process.</div>
+                </div>
+
+                <p>
+                    {{STEP_BY_STEP_DESC}}
+                </p>
+            </div>
+
+            <!-- Tab 4: Phase 4 -->
+            <div id="tab-phase4" class="tab-content">
+                <h3>Phase 4: Mechanistic Element Divergence</h3>
+                <p>
+                    Phase 4 inspects specific internal components (MLP neurons, attention heads, and block-level attributions) to identify which elements are preferentially triggered by the prefix perturbation.
+                </p>
+
+                <h4>1. MLP Neuron Activation Profiling (High Resolution)</h4>
+                <p>
+                    By profiling the MLP block activations at the perturbed token position, we isolate the specific dimensions in the key-value store that respond differently. 
+                    The layer with the lowest residual stream cosine similarity at the perturbed position is <strong>Layer {{MAX_DIV_LAYER}}</strong>. The plot below details the activation levels of the top 10 most divergent MLP neurons at this layer.
+                </p>
+
+                <div class="image-container">
+                    <img src="images/mlp-bar-chart.png" alt="Top MLP Neurons Bar Chart">
+                    <div class="image-caption">Figure 6: Side-by-side activation levels of the Top 10 most divergent MLP neurons in Layer {{MAX_DIV_LAYER}}.</div>
+                </div>
+
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Rank</th>
+                                <th>Neuron</th>
+                                <th>Prompt A Activation</th>
+                                <th>Prompt B Activation</th>
+                                <th>Absolute Difference</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {{TOP_NEURONS_TABLE}}
+                        </tbody>
+                    </table>
+                </div>
+
+                <h4>2. Attention Head Pattern Divergence (Medium Resolution)</h4>
+                <p>
+                    By computing the Frobenius norm of the difference in attention pattern matrices between Prompt A and B, we map which attention heads route information differently.
+                </p>
+
+                <div class="image-container">
+                    <img src="images/head-heatmap.png" alt="Attention Head Divergence Heatmap">
+                    <div class="image-caption">Figure 7: 2D Heatmap showing attention pattern divergence (Frobenius norm difference) across all layers and heads.</div>
+                </div>
+
+                <p>
+                    The top 3 most divergent attention heads across all layers and positions are: {{TOP_HEADS_DESC}}.
+                </p>
+
+                <h4>3. Attention vs. MLP Block Output Attribution (Component Resolution)</h4>
+                <p>
+                    By calculating the cosine similarity of the block-level Attention output (<code>hook_attn_out</code>) and MLP output (<code>hook_mlp_out</code>) separately, we identify which block drives divergence/convergence at each layer.
+                </p>
+
+                <div class="image-container">
+                    <img src="images/block-curves.png" alt="Attention vs MLP Cosine Similarity Curves">
+                    <div class="image-caption">Figure 8: Cosine Similarity of Attention Output vs. MLP Output across layers.</div>
+                </div>
+
+                <p>
+                    {{BLOCK_ATTRIBUTION_DESC}}
+                </p>
+            </div>
+        </section>
+
+        <!-- Mechanistic Insights -->
+        <section id="insights" class="section-card">
+            <h2 class="section-title"><i data-lucide="brain"></i> Mechanistic Interpretability Insights</h2>
+            
+            <h3>1. The "Pull" of Surrounding Context</h3>
+            <p>
+                As representations move from raw embeddings to final output layers, similarity generally increases. This illustrates that surrounding context constrains the representation space in the residual stream, aligning distinct semantic tokens into a shared contextual subspace.
+            </p>
+
+            <h3>2. Middle-Layer Divergence Fluctuation</h3>
+            <p>
+                Middle layers in transformers route signals and extract semantic properties. Dips in similarity in the middle layers suggest that the model is actively processing semantic implications before projecting the final states back into a converged output subspace to predict next tokens.
+            </p>
+
+            <h3>3. Autoregressive Propagation of Drift</h3>
+            <p>
+                Even when next-token logits favor identical initial steps (such as the same first generated word), slight differences in activation states can eventually select different tokens at later steps. Once a different token is chosen, this divergence is fed back into the context, rapidly amplifying the drift downstream.
+            </p>
+        </section>
+    </main>
+
+    <script>
+        // Toggle Dark/Light Theme
+        function toggleTheme() {
+            const html = document.querySelector('html');
+            const themeLabel = document.getElementById('theme-label');
+            const themeIcon = document.getElementById('theme-icon');
+            
+            if (html.getAttribute('data-theme') === 'light') {
+                html.setAttribute('data-theme', 'dark');
+                themeLabel.textContent = 'Dark';
+                themeIcon.setAttribute('data-lucide', 'moon');
+            } else {
+                html.setAttribute('data-theme', 'light');
+                themeLabel.textContent = 'Light';
+                themeIcon.setAttribute('data-lucide', 'sun');
+            }
+            lucide.createIcons();
+        }
+
+        // Scrolling function
+        function scrollToSection(id, element) {
+            document.querySelectorAll('.nav-item').forEach(item => {
+                item.classList.remove('active');
+            });
+            element.classList.add('active');
+            
+            const target = document.getElementById(id);
+            if (target) {
+                target.scrollIntoView({ behavior: 'smooth' });
+            }
+        }
+
+        // Sidebar click handler that switches the active tab and scrolls to the phases container
+        function showPhaseTab(tabId, element) {
+            // Update active states in sidebar
+            document.querySelectorAll('.nav-item').forEach(item => {
+                item.classList.remove('active');
+            });
+            element.classList.add('active');
+            
+            // Switch active tab content
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.classList.remove('active');
+            });
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            
+            document.getElementById(tabId).classList.add('active');
+            
+            // Highlight the matching tab button
+            const tabButtons = Array.from(document.querySelectorAll('.tab-btn'));
+            const matchingBtn = tabButtons.find(btn => btn.getAttribute('onclick').includes(tabId));
+            if (matchingBtn) {
+                matchingBtn.classList.add('active');
+            }
+            
+            // Smoothly scroll the phases container card into view
+            const target = document.getElementById('phases-section');
+            if (target) {
+                target.scrollIntoView({ behavior: 'smooth' });
+            }
+        }
+
+        // Tab Switching
+        function switchTab(event, tabId) {
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.classList.remove('active');
+            });
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            document.getElementById(tabId).classList.add('active');
+            event.currentTarget.classList.add('active');
+            
+            // Align sidebar active link if visible
+            const navItems = Array.from(document.querySelectorAll('.nav-item'));
+            const matchingNavItem = navItems.find(item => item.getAttribute('onclick') && item.getAttribute('onclick').includes(tabId));
+            if (matchingNavItem) {
+                document.querySelectorAll('.nav-item').forEach(item => {
+                    item.classList.remove('active');
+                });
+                matchingNavItem.classList.add('active');
+            }
+        }
+
+        // Initialize Lucide Icons
+        window.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+        });
+    </script>
+</body>
+</html>
